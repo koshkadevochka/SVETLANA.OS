@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Svetlana OS - Memory Leak Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --glow-color: rgba(255, 255, 255, 0.4);
+            --border-glow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        #stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at center, #111 0%, #000 100%);
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: moveStar linear infinite;
+        }
+
+        @keyframes moveStar {
+            from { transform: translateY(0); }
+            to { transform: translateY(100vh); }
+        }
+
+        .pixel-btn {
+            background: transparent;
+            border: 4px solid white;
+            color: white;
+            padding: 12px 20px;
+            text-transform: uppercase;
+            font-size: 10px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            box-shadow: var(--border-glow);
+            border-radius: 8px;
+        }
+
+        .pixel-btn:hover:not(:disabled) {
+            background: white;
+            color: black;
+            box-shadow: 0 0 20px white;
+            transform: scale(1.05);
+        }
+
+        .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 255, 0, 0.03));
+            z-index: 10;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .screen {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 3;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .carousel-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .nav-arrow {
+            background: none;
+            border: 2px solid white;
+            color: white;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: 0.2s;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .nav-arrow:hover {
+            background: white;
+            color: black;
+        }
+
+        .option-display {
+            width: 160px;
+            border: 2px solid rgba(255,255,255,0.2);
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: var(--border-glow);
+        }
+
+        .pixel-icon {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 15px;
+            fill: white;
+            filter: drop-shadow(0 0 5px white);
+        }
+
+        .glitch-text {
+            text-shadow: 2px 0 #ffffff22, -2px 0 #ffffff22;
+            animation: glitch 2.5s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            2% { transform: translate(-2px, 1px); }
+            4% { transform: translate(2px, -1px); }
+            6% { transform: translate(0); }
+            100% { transform: translate(0); }
+        }
+
+        .fade-in { animation: fadeIn 0.8s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .typing::after {
+            content: "█";
+            animation: blink 0.8s infinite;
+            margin-left: 4px;
+        }
+        @keyframes blink { 
+            0%, 100% { opacity: 1; } 
+            50% { opacity: 0; } 
+        }
+    </style>
+</head>
+<body class="crt">
+
+    <div id="stars-container"></div>
+
+    <section id="screen-1" class="screen active">
+        <h1 class="text-4xl md:text-5xl mb-12 glitch-text">SVETLANA.OS</h1>
+        <p class="mb-8 text-[10px] text-gray-500 tracking-[0.2em] uppercase">Booting Kernel v1.0.5 - Memory Leak Detected</p>
+        <div class="flex flex-col gap-4">
+            <button onclick="changeScreen(2)" class="pixel-btn">INITIALIZE SYSTEM</button>
+             <button onclick="changeScreen(4)" class="pixel-btn">LEADING</button>
+        </div>
+    </section>
+
+    <section id="screen-2" class="screen">
+        <h2 class="text-lg mb-12 tracking-widest uppercase">Configuration_Matrix</h2>
+    
+         <div class="flex flex-row flex-wrap lg:flex-nowrap justify-center items-start gap-6 w-full max-w-6xl px-4 overflow-y-auto max-h-[70vh]">
+            <!-- Module 1 -->
+            <div class="flex flex-col items-center">
+                <p class="text-[9px] mb-4 text-gray-500 tracking-widest uppercase">MODULE_01: APPAREL</p>
+                <div class="carousel-container">
+                    <button class="nav-arrow" onclick="cycle('clothes', -1)">&lt;</button>
+                    <div id="display-clothes" class="option-display"></div>
+                    <button class="nav-arrow" onclick="cycle('clothes', 1)">&gt;</button>
+                </div>
+            </div>
+
+            <!-- Module 2 -->
+            <div class="flex flex-col items-center">
+                <p class="text-[9px] mb-4 text-gray-500 tracking-widest uppercase">MODULE_02: BEHAVIOR</p>
+                <div class="carousel-container">
+                    <button class="nav-arrow" onclick="cycle('personality', -1)">&lt;</button>
+                    <div id="display-personality" class="option-display"></div>
+                    <button class="nav-arrow" onclick="cycle('personality', 1)">&gt;</button>
+                </div>
+            </div>
+
+            <!-- Module 3 -->
+            <div class="flex flex-col items-center">
+                <p class="text-[9px] mb-4 text-gray-500 tracking-widest uppercase">MODULE_03: RED_FLAGS</p>
+                <div class="carousel-container">
+                    <button class="nav-arrow" onclick="cycle('flags', -1)">&lt;</button>
+                    <div id="display-flags" class="option-display"></div>
+                    <button class="nav-arrow" onclick="cycle('flags', 1)">&gt;</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-12 flex flex-wrap justify-center gap-6">
+            <button onclick="autoSelect()" class="pixel-btn border-gray-600 text-gray-500">RANDOMIZE 🎲</button>
+            <button id="final-btn" onclick="generateResult()" class="pixel-btn">ANALYZE UNIT</button>
+        </div>
+    </section>
+
+    <section id="screen-4" class="screen">
+        <h2 class="text-lg mb-12 tracking-widest uppercase">Human behavior adapts to each interaction.Identity shifts to match the surrounding environment.Select a persona and initiate social protocol.Current self may not be restored.</h2>
+<button onclick="changeScreen(1)" class="pixel-btn">back</button>
+
+    </section>
+
+    <section id="screen-3" class="screen">
+        <div class="border-4 border-white p-8 w-full max-w-2xl fade-in bg-black shadow-[0_0_30px_rgba(255,255,255,0.1)]">
+            <h2 class="text-xl mb-8 glitch-text uppercase">Diagnostic Report</h2>
+            
+            <div id="result-visuals" class="flex justify-center gap-8 mb-8"></div>
+
+            <div class="text-left text-[11px] leading-relaxed border-t border-white pt-6 min-h-[150px]">
+                <p id="analysis-text" class="mb-6"></p>
+                <div id="advice-container" class="opacity-0 transition-opacity duration-500">
+                    <p class="text-gray-500 mb-2 uppercase tracking-tighter">RECOMMENDED_ACTION:</p>
+                    <p id="advice-text" class="italic text-white"></p>
+                </div>
+            </div>
+
+            <button id="reboot-btn" onclick="location.reload()" class="pixel-btn mt-10 opacity-0 transition-opacity duration-1000">REBOOT SYSTEM</button>
+        </div>
+    </section>
+
+    <script>
+        const pixelIcons = {
+            cool: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M1 2h6v1h-6v-1zm0 2h6v2h-1v-1h-4v1h-1v-2zm1-2h1v1h-1v-1zm3 0h1v1h-1v-1z"/></svg>`,
+            shorts: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M1 1h6v4h-2v1h-2v-1h-2z"/></svg>`,
+            mysterious: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M1 3h6v1h-6v-1zm1 2h4v1h-4v-1z"/></svg>`,
+            smirk: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M2 2h1v1h-1v-1zm3 0h1v1h-1v-1zm-3 4h4v1h-4v-1zm4-1h1v1h-1v-1z"/></svg>`,
+            hyper: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M1 2h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h6v1h-6v-1z"/></svg>`,
+            locked: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M0 2h8v4h-8v-4zm1 1h2v2h-2v-2zm4 0h2v2h-2v-2zm-3 1h1v1h-1v-1z"/></svg>`, // Mysterious face with peering eyes
+            sleepy: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M1 3h2v1h-2v-1zm4 0h2v1h-2v-1zm-3 3h4v1h-4v-1z"/></svg>`,
+            exhausted: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M1 2h2v1h-2v-1zm4 0h2v1h-2v-1zm-3 3h4v1h1v1h-6v-1h1v-1z"/></svg>`,
+            panic: `<svg class="pixel-icon" viewBox="0 0 8 8"><path d="M1 2l1 1 1-1-1-1-1 1zm4 0l1 1 1-1-1-1-1 1zm-3 4h4v1h-4v-1z"/></svg>`
+        };
+
+        const data = {
+            clothes: [
+                { id: 'c1', name: 'CYBER_NEON', icon: pixelIcons.cool },
+                { id: 'c2', name: 'RETRO_SPORT', icon: pixelIcons.shorts },
+                { id: 'c3', name: 'VOID_CLOAK', icon: pixelIcons.mysterious }
+            ],
+            personality: [
+                { id: 'p1', name: 'SARCASTIC', icon: pixelIcons.smirk },
+                { id: 'p2', name: 'HYPER_ACTIVE', icon: pixelIcons.hyper },
+                { id: 'p3', name: 'ENCRYPTED', icon: pixelIcons.locked }
+            ],
+            flags: [
+                { id: 'f1', name: 'LATENCY_ISSUES', icon: pixelIcons.sleepy },
+                { id: 'f2', name: 'BUFFER_OVERFLOW', icon: pixelIcons.exhausted },
+                { id: 'f3', name: 'KERNEL_PANIC', icon: pixelIcons.panic }
+            ]
+        };
+
+        let indices = { clothes: 0, personality: 0, flags: 0 };
+        let isTyping = false;
+
+        function changeScreen(num) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-${num}`).classList.add('active');
+        }
+
+        function updateDisplay(category) {
+            const el = document.getElementById(`display-${category}`);
+            const item = data[category][indices[category]];
+            el.style.opacity = 0;
+            el.style.transform = "scale(0.9)";
+            
+            setTimeout(() => {
+                el.innerHTML = `
+                    ${item.icon}
+                    <span class="text-[10px] mt-2">${item.name}</span>
+                `;
+                el.style.opacity = 1;
+                el.style.transform = "scale(1)";
+            }, 150);
+        }
+
+        function cycle(category, dir) {
+            indices[category] = (indices[category] + dir + data[category].length) % data[category].length;
+            updateDisplay(category);
+        }
+
+        async function typeWriter(element, text, speed = 30) {
+            element.innerHTML = "";
+            element.classList.add('typing');
+            for (let i = 0; i < text.length; i++) {
+                element.innerHTML += text.charAt(i);
+                await new Promise(resolve => setTimeout(resolve, speed));
+            }
+            element.classList.remove('typing');
+        }
+
+        function autoSelect() {
+            if (isTyping) return;
+            let counts = 0;
+            const interval = setInterval(() => {
+                indices.clothes = Math.floor(Math.random() * data.clothes.length);
+                indices.personality = Math.floor(Math.random() * data.personality.length);
+                indices.flags = Math.floor(Math.random() * data.flags.length);
+                
+                updateDisplay('clothes');
+                updateDisplay('personality');
+                updateDisplay('flags');
+                
+                counts++;
+                if (counts > 10) {
+                    clearInterval(interval);
+                    setTimeout(generateResult, 500);
+                }
+            }, 80);
+        }
+
+        async function generateResult() {
+            if (isTyping) return;
+            isTyping = true;
+
+            const analysisEl = document.getElementById('analysis-text');
+            const adviceEl = document.getElementById('advice-text');
+            const adviceContainer = document.getElementById('advice-container');
+            const visual = document.getElementById('result-visuals');
+            const rebootBtn = document.getElementById('reboot-btn');
+
+            const c = data.clothes[indices.clothes];
+            const p = data.personality[indices.personality];
+            const f = data.flags[indices.flags];
+
+            visual.innerHTML = `
+                <div class="border-2 border-white p-2 w-16 h-16 flex items-center justify-center">${c.icon}</div>
+                <div class="border-2 border-white p-2 w-16 h-16 flex items-center justify-center">${p.icon}</div>
+                <div class="border-2 border-white p-2 w-16 h-16 flex items-center justify-center opacity-50">${f.icon}</div>
+            `;
+
+            let mainText = `Unit ${c.name} initialized. `;
+            let adviceText = "Backup data immediately.";
+
+            if(p.id === 'p1') {
+                mainText += "Sarcastic response sub-routine detected. Emotional firewall active to prevent unauthorized sync.";
+                adviceText = "Bypass ego protocols to establish valid connection.";
+            } else if(p.id === 'p2') {
+                mainText += "Hyper-active frequency detected. System internal fans spinning at critical RPM levels.";
+                adviceText = "Apply liquid coolant (H2O) and avoid caffeine stimulus.";
+            } else {
+                mainText += "Personality module encrypted. User operates in hidden network segments.";
+                adviceText = "Decryption key required. Try vulnerability scanning social nodes.";
+            }
+
+            if(f.id === 'f1') mainText += " WARNING: High latency in response logic.";
+            if(f.id === 'f2') mainText += " CAUTION: Buffer overflow imminent in social interactions.";
+            if(f.id === 'f3') mainText += " CRITICAL: System unstable. Prone to immediate kernel panic.";
+
+            changeScreen(3);
+            
+            await typeWriter(analysisEl, mainText, 25);
+            adviceContainer.classList.remove('opacity-0');
+            await typeWriter(adviceEl, adviceText, 40);
+            
+            rebootBtn.classList.remove('opacity-0');
+            isTyping = false;
+        }
+
+        function createStars() {
+            const container = document.getElementById('stars-container');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 3 + 'px';
+                star.style.width = size;
+                star.style.height = size;
+                star.style.left = Math.random() * 100 + 'vw';
+                star.style.top = Math.random() * 100 + 'vh';
+                star.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                star.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(star);
+            }
+        }
+
+        window.onload = () => {
+            createStars();
+            updateDisplay('clothes');
+            updateDisplay('personality');
+            updateDisplay('flags');
+        };
+    </script>
+</body>
+</html>
